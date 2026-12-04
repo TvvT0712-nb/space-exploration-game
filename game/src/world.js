@@ -1,0 +1,176 @@
+// The Veyl Reach: the star map. One sun, seven named bodies on fixed orbits
+// plus two hidden sites that only appear when a discovery reveals them.
+// Outer bodies are worth more survey data than inner ones, so the route
+// outward is the decision the whole game is about.
+//
+// Layout (world units, sun at the centre): orbit radius grows outward and
+// so does the reward. Every body carries one discovery: what the scan finds
+// and what it changes about the next move.
+import { makeRng, range } from './random.js';
+
+export const WORLD = { width: 6400, height: 4200, sunX: 3200, sunY: 2100 };
+
+export const BODIES = [
+  {
+    id: 'cinder', name: 'CINDER', kind: 'lava', orbit: 520, radius: 64,
+    color: '#e85d2a', atmosphere: '#ff9a3c', data: 100,
+    blurb: 'Magma world, cracked crust',
+    discovery: {
+      title: 'MAGMA VENTS', kind: 'fuel',
+      text: 'Cinder vents raw promethium — fuel cache tapped, +30 FUEL.',
+      fuel: 30, data: 100,
+    },
+  },
+  {
+    id: 'thale', name: 'THALE', kind: 'ocean', orbit: 880, radius: 78,
+    color: '#2f7fc9', atmosphere: '#7fd4ff', data: 150,
+    blurb: 'Ocean world, storm seas',
+    discovery: {
+      title: 'ANCIENT CHART', kind: 'artifact',
+      text: 'A drowned beacon holds an Ancient Chart — it marks a lost relay out past Mire.',
+      data: 150, reveals: 'echo-relay',
+    },
+  },
+  {
+    id: 'veyl-prime', name: 'VEYL PRIME', kind: 'station', orbit: 1180, radius: 70,
+    color: '#c8d2dc', atmosphere: '#9fd8ff', data: 80, home: true,
+    blurb: 'Home station — refuel here',
+    discovery: {
+      title: 'HOME DOCK', kind: 'fuel',
+      text: 'Veyl Prime dock crew tops the tanks — FUEL full, hull patched.',
+      fuel: 100, data: 80, refuel: true,
+    },
+  },
+  {
+    id: 'kargath', name: 'KARGATH', kind: 'ringed', orbit: 1620, radius: 118,
+    color: '#d8a24a', atmosphere: '#ffe1a0', data: 250,
+    blurb: 'Ringed giant, ice debris',
+    discovery: {
+      title: 'RING SALVAGE', kind: 'salvage',
+      text: 'Kargath’s rings hide a wrecked freighter — salvage nets rare alloys.',
+      data: 250, fuel: 10,
+    },
+  },
+  {
+    id: 'mire', name: 'MIRE', kind: 'swamp', orbit: 2080, radius: 72,
+    color: '#7da65a', atmosphere: '#c4e88a', data: 300,
+    blurb: 'Spore moon, thick haze',
+    discovery: {
+      title: 'SPORE SIGNAL', kind: 'anomaly',
+      text: 'Mire’s spores pulse in sequence — a beacon answers from the ice dark. Halcyon marked.',
+      data: 300, reveals: 'halcyon-beacon',
+    },
+  },
+  {
+    id: 'halcyon', name: 'HALCYON', kind: 'ice', orbit: 2200, radius: 92,
+    color: '#bfe8f2', atmosphere: '#e8fbff', data: 400,
+    blurb: 'Ice world, frozen vaults',
+    discovery: {
+      title: 'ICE VAULT', kind: 'artifact',
+      text: 'Beneath Halcyon’s ice: a vault of star charts from a crew that never came home.',
+      data: 400, fuel: 15,
+    },
+  },
+  {
+    id: 'the-hollow', name: 'THE HOLLOW', kind: 'derelict', orbit: 2960, radius: 84,
+    color: '#8a7fd0', atmosphere: '#c9b8ff', data: 500,
+    blurb: 'Derelict archive, dead quiet',
+    discovery: {
+      title: 'THE ARCHIVE', kind: 'artifact',
+      text: 'The Hollow’s archive wakes: the full survey of the Reach, logged by its last crew.',
+      data: 500,
+    },
+  },
+];
+
+// Hidden sites: not on the map until a discovery reveals them.
+export const HIDDEN_SITES = [
+  {
+    id: 'echo-relay', name: 'ECHO RELAY', kind: 'relay', orbit: 1900, radius: 40,
+    angle: 2.4, color: '#ffd75e', atmosphere: '#fff3b0', data: 200,
+    blurb: 'Lost relay, still pinging',
+    discovery: {
+      title: 'RELAY LOG', kind: 'anomaly',
+      text: 'Echo Relay’s log names a cache in the Shattered Ring — a fuel depot, unguarded.',
+      data: 200, reveals: 'shattered-ring',
+    },
+  },
+  {
+    id: 'shattered-ring', name: 'SHATTERED RING', kind: 'asteroids', orbit: 2350, radius: 96,
+    angle: 5.6, color: '#9aa3ad', atmosphere: '#d7dee6', data: 300,
+    blurb: 'Asteroid field, old depot',
+    discovery: {
+      title: 'DEPOT CACHE', kind: 'fuel',
+      text: 'The Shattered Ring depot still holds sealed tanks — +40 FUEL.',
+      fuel: 40, data: 300,
+    },
+  },
+];
+
+export const SURVEY_TARGET_COUNT = 7; // the seven named bodies complete the survey
+
+// Build the map for a seed: fixed orbit angles per body (hand-placed so the
+// map reads well), starfield, nebulae. Deterministic for the seed.
+export function buildWorld(seed = 1) {
+  const rng = makeRng(seed);
+  // Hand-placed orbit angles: spread around the sun so no two bodies crowd.
+  const angles = {
+    cinder: 0.6, thale: 2.1, 'veyl-prime': 3.6, kargath: 4.6,
+    mire: 5.6, halcyon: 1.0, 'the-hollow': 2.9,
+  };
+  const bodies = BODIES.map((b) => {
+    const a = angles[b.id];
+    return {
+      ...b,
+      angle: a,
+      x: WORLD.sunX + Math.cos(a) * b.orbit,
+      y: WORLD.sunY + Math.sin(a) * b.orbit,
+      scanned: false,
+      revealed: true,
+    };
+  });
+  const hidden = HIDDEN_SITES.map((s) => ({
+    ...s,
+    x: WORLD.sunX + Math.cos(s.angle) * s.orbit,
+    y: WORLD.sunY + Math.sin(s.angle) * s.orbit,
+    scanned: false,
+    revealed: false,
+  }));
+  const stars = [];
+  for (let i = 0; i < 520; i++) {
+    stars.push({
+      x: range(rng, 0, WORLD.width), y: range(rng, 0, WORLD.height),
+      r: range(rng, 0.6, 2.2), tw: range(rng, 0, Math.PI * 2),
+      warm: rng() < 0.25,
+    });
+  }
+  const nebulae = [];
+  const nebColors = ['#2a1b4d', '#123a4d', '#4d1b2e', '#1b3a2a'];
+  for (let i = 0; i < 9; i++) {
+    nebulae.push({
+      x: range(rng, 300, WORLD.width - 300), y: range(rng, 300, WORLD.height - 300),
+      r: range(rng, 420, 900), color: nebColors[i % nebColors.length],
+    });
+  }
+  return { bodies, hidden, stars, nebulae, seed };
+}
+
+export function allSites(world) {
+  return [...world.bodies, ...world.hidden];
+}
+
+export function visibleSites(world) {
+  return allSites(world).filter((s) => s.revealed);
+}
+
+export function findSite(world, id) {
+  return allSites(world).find((s) => s.id === id) || null;
+}
+
+export function scannedCount(world) {
+  return allSites(world).filter((s) => s.scanned).length;
+}
+
+export function surveyComplete(world) {
+  return world.bodies.every((b) => b.scanned);
+}
