@@ -109,6 +109,41 @@ export const HIDDEN_SITES = [
 
 export const SURVEY_TARGET_COUNT = 7; // the seven named bodies complete the survey
 
+// Screen-space sky: the parallax starfield + nebula wash that fills every
+// frame no matter where the ship is in the world. World-space stars are
+// spread over 6400x4200, so a viewport shows ~20 of them and the frame
+// reads half-black; the screen sky is anchored to the viewport instead
+// (with a slow parallax drift so it still feels like space, not wallpaper).
+// Pure function of the seed, so screenshots stay deterministic.
+export const VIEW_SKY = { width: 1280, height: 800 };
+export function buildScreenSky(seed = 1) {
+  const rng = makeRng(seed * 7919 + 13); // separate stream from the world gen
+  const stars = [];
+  for (let i = 0; i < 110; i++) {
+    stars.push({
+      x: range(rng, 0, VIEW_SKY.width), y: range(rng, 0, VIEW_SKY.height),
+      r: range(rng, 0.6, 1.6), tw: range(rng, 0, Math.PI * 2),
+      warm: rng() < 0.25, par: 0.12,
+    });
+  }
+  for (let i = 0; i < 70; i++) {
+    stars.push({
+      x: range(rng, 0, VIEW_SKY.width), y: range(rng, 0, VIEW_SKY.height),
+      r: range(rng, 1.2, 2.6), tw: range(rng, 0, Math.PI * 2),
+      warm: rng() < 0.25, par: 0.35,
+    });
+  }
+  const nebColors = ['#27355e', '#17384a', '#3d1f38'];
+  const nebulae = [];
+  for (let i = 0; i < 3; i++) {
+    nebulae.push({
+      x: range(rng, 0, VIEW_SKY.width), y: range(rng, 0, VIEW_SKY.height),
+      r: range(rng, 380, 650), color: nebColors[i % nebColors.length], par: 0.08,
+    });
+  }
+  return { stars, nebulae };
+}
+
 // Build the map for a seed: fixed orbit angles per body (hand-placed so the
 // map reads well), starfield, nebulae. Deterministic for the seed.
 export function buildWorld(seed = 1) {
@@ -152,7 +187,7 @@ export function buildWorld(seed = 1) {
       r: range(rng, 420, 900), color: nebColors[i % nebColors.length],
     });
   }
-  return { bodies, hidden, stars, nebulae, seed };
+  return { bodies, hidden, stars, nebulae, sky: buildScreenSky(seed), seed };
 }
 
 export function allSites(world) {

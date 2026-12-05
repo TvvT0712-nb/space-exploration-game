@@ -41,6 +41,28 @@ export function drawWorld(ctx, state, cam, showLabels = true) {
   const toX = (wx) => (wx - cam.x) * cam.zoom + W / 2;
   const toY = (wy) => (wy - cam.y) * cam.zoom + H / 2;
 
+  // Screen-space sky: parallax starfield + nebula wash, always filling the
+  // frame. Anchored to the viewport (wraps around it) so the camera can
+  // drift anywhere in the world without the frame going black.
+  const wrap = (v, m) => ((v % m) + m) % m;
+  if (world.sky) {
+    for (const n of world.sky.nebulae) {
+      const x = wrap(n.x - cam.x * n.par + n.r, W + n.r * 2) - n.r;
+      const y = wrap(n.y - cam.y * n.par + n.r, H + n.r * 2) - n.r;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, n.r);
+      g.addColorStop(0, n.color + '30'); g.addColorStop(1, n.color + '00');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, n.r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (const s of world.sky.stars) {
+      const x = wrap(s.x - cam.x * s.par + 4, W + 8) - 4;
+      const y = wrap(s.y - cam.y * s.par + 4, H + 8) - 4;
+      const a = 0.5 + 0.4 * Math.sin(state.time * 1.5 + s.tw);
+      ctx.fillStyle = s.warm ? `rgba(255,220,170,${a})` : `rgba(210,225,255,${a})`;
+      ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
   // Nebulae (screen-space parallax, cheap: fixed to world, big soft blobs).
   for (const n of world.nebulae) {
     const x = toX(n.x), y = toY(n.y), r = n.r * cam.zoom;
@@ -162,10 +184,13 @@ function drawPlanet(ctx, site, x, y, zoom, t, showLabels = true) {
       ctx.fill();
     }
   } else if (site.kind === 'derelict') {
+    // Broken ring arcs + an off-axis crater: one long arc + one centred dot
+    // reads as a smiley face on the end screen, so keep both broken and low.
     ctx.strokeStyle = 'rgba(220,200,255,0.7)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0.3, 2.4); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0.3, 1.1); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * 0.55, 1.9, 2.6); ctx.stroke();
     ctx.fillStyle = 'rgba(30,20,60,0.8)';
-    ctx.beginPath(); ctx.arc(x + r * 0.2, y - r * 0.2, r * 0.18, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x - r * 0.35, y + r * 0.3, r * 0.18, 0, Math.PI * 2); ctx.fill();
   } else if (site.kind === 'station') {
     ctx.strokeStyle = 'rgba(230,240,255,0.9)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, Math.PI * 2); ctx.stroke();
