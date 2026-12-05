@@ -1,8 +1,8 @@
 // Game state and loop: title → play → end. Owns the mission clock, the
 // score, the discovery banner, exhaust/discovery particles, the camera and
 // the end conditions. Physics lives in ship.js, scanning in scan.js.
-import { buildWorld, surveyComplete, SURVEY_TARGET_COUNT, WORLD } from './world.js';
-import { makeShip, stepShip, clampToWorld, speedOf } from './ship.js';
+import { buildWorld, surveyComplete, SURVEY_TARGET_COUNT, WORLD, wreckOffset } from './world.js';
+import { makeShip, stepShip, clampToWorld, speedOf, SHIP } from './ship.js';
 import { makeScanner, stepScan, SCAN } from './scan.js';
 import { makeLog, logLine } from './hud.js';
 import { makeAudio, ensureAudio, setEngine, playScanPing, playDiscovery, playClick, playAlarm } from './audio.js';
@@ -40,8 +40,11 @@ export function makeGame(seed = 1) {
     banner: null,
     bannerT: 0,
     waypoint: null,
+    wreck: null, // the Kargath freighter, once its salvage discovery lands
     demoThrust: false, // staged screenshot poses: keep thrust/scan on
     demoScan: false,   // through the live loop while the shot is taken
+    demoHold: false, // staged cover: hold position (flame + fuel burn on,
+    // ship still) so the pose is exactly where it was staged
     cam: { x: ship.x, y: ship.y, zoom: 1 },
     endReason: null,
     rank: '',
@@ -115,6 +118,12 @@ export function onDiscovery(state, result) {
       : `+${discovery.data} DATA`;
   state.banner = { title: discovery.title, text: discovery.text, sub };
   state.bannerT = 4.5;
+  if (site.id === 'kargath') {
+    // The salvage discovery is about a wrecked freighter: show it, on the
+    // ring where the discovery text says it hides.
+    const off = wreckOffset();
+    state.wreck = { x: site.x + off.dx, y: site.y + off.dy };
+  }
   logLine(state.log, state.elapsed, `${site.name}: ${discovery.title} +${discovery.data}`, 'discovery');
   if (revealed) logLine(state.log, state.elapsed, `New site charted: ${revealed.name}`, 'discovery');
   spawnBurst(state, site.x, site.y, 'rgba(255,215,94,A)');
@@ -175,7 +184,17 @@ export function update(state, dt) {
   // through the live loop: the shot's scan ring and exhaust stay on).
   const fly = flyInput(state.input);
   fly.thrust = fly.thrust || state.demoThrust;
-  stepShip(state.ship, fly, dt);
+  if (state.demoHold) {
+    // Staged cover: the ship holds exactly where it was posed — the live
+    // loop's thrust would otherwise carry it ~470 units into the planet
+    // during the screenshot wait and stack its label on the planet's.
+    // The flame, exhaust and fuel burn stay on, so the shot still reads
+    // as flight.
+    state.ship.thrusting = true;
+    state.ship.fuel = Math.max(0, state.ship.fuel - SHIP.thrustFuel * dt);
+  } else {
+    stepShip(state.ship, fly, dt);
+  }
   clampToWorld(state.ship, state.world);
   spawnExhaust(state);
   setEngine(state.audio, speedOf(state.ship), state.ship.thrusting);

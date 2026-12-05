@@ -69,3 +69,22 @@ test('title advances to play on Enter', () => {
   assert.equal(g.screen, 'play');
   assert.ok(g.log.entries.length >= 1);
 });
+
+test('kargath discovery shows the wrecked freighter', () => {
+  const g = makeGame(1);
+  g.screen = 'play';
+  const site = findSite(g.world, 'kargath');
+  assert.equal(g.wreck, null);
+  onDiscovery(g, { site, discovery: site.discovery, fuelGained: 0, revealed: null });
+  assert.ok(g.wreck);
+  assert.equal(g.wreck.x, site.x - 206);
+  assert.equal(g.wreck.y, site.y + 42);
+});
+
+test('other discoveries do not show a wreck', () => {
+  const g = makeGame(1);
+  g.screen = 'play';
+  const site = findSite(g.world, 'cinder');
+  onDiscovery(g, { site, discovery: site.discovery, fuelGained: 0, revealed: null });
+  assert.equal(g.wreck, null);
+});

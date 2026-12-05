@@ -2,7 +2,7 @@
 // sites, outer bodies worth more data than inner ones.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWorld, findSite, surveyComplete, scannedCount, WORLD } from '../game/src/world.js';
+import { buildWorld, findSite, surveyComplete, scannedCount, WORLD, ringDebris, wreckOffset } from '../game/src/world.js';
 
 test('same seed builds the same map', () => {
   const a = buildWorld(7);
@@ -42,4 +42,33 @@ test('survey completes only when all seven bodies are scanned', () => {
   for (const b of w.bodies) b.scanned = true;
   assert.equal(surveyComplete(w), true);
   assert.equal(scannedCount(w), 7);
+});
+
+test('ring debris rides the ring ellipses, deterministically', () => {
+  const w = buildWorld(1);
+  const kargath = findSite(w, 'kargath');
+  const a = ringDebris(kargath);
+  const b = ringDebris(kargath);
+  assert.deepEqual(a, b);
+  assert.equal(a.length, 28);
+  for (const p of a) {
+    // Undo the -0.28 tilt, then the point must sit on one of the two ring
+    // ellipses (rx 1.9r/2.15r, ry 0.42r/0.5r) within rounding.
+    const tilt = -0.28;
+    const ux = p.dx * Math.cos(-tilt) - p.dy * Math.sin(-tilt);
+    const uy = p.dx * Math.sin(-tilt) + p.dy * Math.cos(-tilt);
+    const onInner = Math.abs((ux / (kargath.radius * 1.9)) ** 2 + (uy / (kargath.radius * 0.42)) ** 2 - 1);
+    const onOuter = Math.abs((ux / (kargath.radius * 2.15)) ** 2 + (uy / (kargath.radius * 0.5)) ** 2 - 1);
+    assert.ok(Math.min(onInner, onOuter) < 0.02, `debris off-ring: ${ux},${uy}`);
+    assert.ok(p.r >= 1 && p.r <= 3.5);
+  }
+});
+
+test('wreck offset sits on the ring, clear of the planet disc', () => {
+  const w = buildWorld(1);
+  const kargath = findSite(w, 'kargath');
+  const off = wreckOffset();
+  // Left of the disc edge (-118) and inside the ring's reach (-254).
+  assert.ok(off.dx < -kargath.radius && off.dx > -kargath.radius * 2.15, `dx ${off.dx}`);
+  assert.ok(Math.abs(off.dy) < kargath.radius, `dy ${off.dy}`);
 });

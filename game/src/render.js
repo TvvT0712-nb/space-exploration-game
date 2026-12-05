@@ -2,7 +2,7 @@
 // draws as a distinct place), the survey skiff, exhaust, scan rings,
 // discovery flashes, and the HUD — fuel, clock, data, minimap, log.
 // Everything is drawn in one canvas so a screenshot is the whole game.
-import { WORLD, visibleSites, SURVEY_TARGET_COUNT } from './world.js';
+import { WORLD, visibleSites, SURVEY_TARGET_COUNT, ringDebris } from './world.js';
 import { formatClock, formatCountdown } from './hud.js';
 
 export const VIEW = { width: 1280, height: 800 };
@@ -50,7 +50,7 @@ export function drawWorld(ctx, state, cam, showLabels = true) {
       const x = wrap(n.x - cam.x * n.par + n.r, W + n.r * 2) - n.r;
       const y = wrap(n.y - cam.y * n.par + n.r, H + n.r * 2) - n.r;
       const g = ctx.createRadialGradient(x, y, 0, x, y, n.r);
-      g.addColorStop(0, n.color + '30'); g.addColorStop(1, n.color + '00');
+      g.addColorStop(0, n.color + '40'); g.addColorStop(1, n.color + '00');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(x, y, n.r, 0, Math.PI * 2); ctx.fill();
     }
@@ -58,6 +58,11 @@ export function drawWorld(ctx, state, cam, showLabels = true) {
       const x = wrap(s.x - cam.x * s.par + 4, W + 8) - 4;
       const y = wrap(s.y - cam.y * s.par + 4, H + 8) - 4;
       const a = 0.5 + 0.4 * Math.sin(state.time * 1.5 + s.tw);
+      if (s.bright) {
+        // Halo first: the bright tier carries the lower half of the frame.
+        ctx.fillStyle = s.warm ? `rgba(255,220,170,${(a * 0.18).toFixed(2)})` : `rgba(210,225,255,${(a * 0.18).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(x, y, s.r * 3, 0, Math.PI * 2); ctx.fill();
+      }
       ctx.fillStyle = s.warm ? `rgba(255,220,170,${a})` : `rgba(210,225,255,${a})`;
       ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
     }
@@ -83,13 +88,14 @@ export function drawWorld(ctx, state, cam, showLabels = true) {
   // Orbit rings.
   ctx.lineWidth = 1;
   for (const site of visibleSites(world)) {
-    ctx.strokeStyle = 'rgba(140,170,220,0.16)';
+    ctx.strokeStyle = 'rgba(140,170,220,0.22)';
     ctx.beginPath();
     ctx.arc(toX(WORLD.sunX), toY(WORLD.sunY), site.orbit * cam.zoom, 0, Math.PI * 2);
     ctx.stroke();
   }
   drawSun(ctx, toX(WORLD.sunX), toY(WORLD.sunY), cam.zoom, state.time, showLabels);
   for (const site of visibleSites(world)) drawPlanet(ctx, site, toX(site.x), toY(site.y), cam.zoom, state.time, showLabels);
+  if (state.wreck) drawWreck(ctx, toX(state.wreck.x), toY(state.wreck.y), cam.zoom, state.time);
   drawParticles(ctx, state, toX, toY);
   drawShip(ctx, state, toX(state.ship.x), toY(state.ship.y), cam.zoom);
   drawScanRing(ctx, state, toX, toY);
@@ -134,11 +140,12 @@ function drawPlanet(ctx, site, x, y, zoom, t, showLabels = true) {
   glow.addColorStop(1, site.atmosphere + '00');
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(x, y, r * 1.5, 0, Math.PI * 2); ctx.fill();
-  // Body.
+  // Body: a stronger light-to-dark gradient so the disc reads as a sphere,
+  // lit from the upper-left.
   const body = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
-  body.addColorStop(0, lighten(site.color));
+  body.addColorStop(0, lighten(site.color, 100));
   body.addColorStop(0.55, site.color);
-  body.addColorStop(1, darken(site.color));
+  body.addColorStop(1, darken(site.color, 110));
   ctx.fillStyle = body;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   // Surface character per kind.
@@ -163,13 +170,17 @@ function drawPlanet(ctx, site, x, y, zoom, t, showLabels = true) {
     ctx.fillStyle = 'rgba(20,60,90,0.5)';
     ctx.beginPath(); ctx.ellipse(x + r * 0.2, y + r * 0.35, r * 0.55, r * 0.3, 0.3, 0, Math.PI * 2); ctx.fill();
   } else if (site.kind === 'ringed') {
-    // bands
-    ctx.fillStyle = 'rgba(255,240,200,0.25)';
+    // bands: a bright set plus one darker band so the disc has contrast
+    ctx.fillStyle = 'rgba(255,240,200,0.4)';
     for (let i = 0; i < 3; i++) {
       ctx.beginPath();
       ctx.ellipse(x, y + r * (0.1 + i * 0.22), r * 0.9, r * 0.18, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+    ctx.fillStyle = 'rgba(120,80,20,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(x, y - r * 0.35, r * 0.85, r * 0.14, 0, 0, Math.PI * 2);
+    ctx.fill();
   } else if (site.kind === 'ice') {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.beginPath(); ctx.ellipse(x, y - r * 0.72, r * 0.8, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
@@ -210,19 +221,36 @@ function drawPlanet(ctx, site, x, y, zoom, t, showLabels = true) {
       ctx.beginPath(); ctx.arc(x + dx * r, y + dy * r, dr * r, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // Night side shading.
-  const shade = ctx.createLinearGradient(x - r, y - r, x + r, y + r);
-  shade.addColorStop(0, 'rgba(0,0,0,0)');
-  shade.addColorStop(1, 'rgba(0,0,10,0.45)');
-  ctx.fillStyle = shade;
+  // Terminator: a soft dark crescent on the lower-right limb, opposite the
+  // light — the curve that makes the disc read as a sphere. Clipped to the
+  // disc, so it never spills onto the sky.
+  const term = ctx.createRadialGradient(x + r * 0.85, y + r * 0.85, 0, x + r * 0.85, y + r * 0.85, r * 1.4);
+  term.addColorStop(0, 'rgba(0,0,10,0.6)');
+  term.addColorStop(0.55, 'rgba(0,0,10,0.28)');
+  term.addColorStop(1, 'rgba(0,0,10,0)');
+  ctx.fillStyle = term;
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
+  // Atmosphere rim on the lit upper-left limb: a bright arc, not a full
+  // ring, so the light direction stays readable.
+  ctx.strokeStyle = site.atmosphere;
+  ctx.globalAlpha = 0.85;
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(x, y, r * 0.98, Math.PI * 0.95, Math.PI * 1.45); ctx.stroke();
+  ctx.globalAlpha = 1;
   // Rings for the ringed giant, drawn over the body.
   if (site.kind === 'ringed') {
     ctx.strokeStyle = 'rgba(255,225,160,0.75)'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.ellipse(x, y, r * 1.9, r * 0.42, -0.28, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,225,160,0.35)'; ctx.lineWidth = 10;
     ctx.beginPath(); ctx.ellipse(x, y, r * 2.15, r * 0.5, -0.28, 0, Math.PI * 2); ctx.stroke();
+    // Ice debris riding the rings: the blurb made visible.
+    for (const p of ringDebris(site)) {
+      ctx.fillStyle = p.warm ? 'rgba(255,225,160,0.85)' : 'rgba(200,205,215,0.85)';
+      ctx.beginPath();
+      ctx.arc(x + p.dx * zoom, y + p.dy * zoom, Math.max(0.8, p.r * zoom), 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   // Name + status label above the body. Suppressed on screens that carry
   // their own text (title), where a label can land on it.
@@ -249,9 +277,53 @@ function drawParticles(ctx, state, toX, toY) {
   }
 }
 
+function drawWreck(ctx, x, y, zoom, t) {
+  // The wrecked freighter the RING SALVAGE discovery is about: a broken
+  // hull in two pieces, debris chunks, and a blinking amber beacon so the
+  // discovery reads at a glance instead of only in the banner.
+  const s = 26 * zoom;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(-0.5);
+  ctx.fillStyle = '#3a4152';
+  ctx.strokeStyle = '#8a94a8'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.rect(-s, -s * 0.22, s * 0.85, s * 0.44); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.rect(s * 0.35, -s * 0.18, s * 0.6, s * 0.36); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(200,205,215,0.85)';
+  for (const [dx, dy, dr] of [[-1.3, 0.5, 0.12], [0.1, -0.55, 0.09], [0.9, 0.45, 0.14]]) {
+    ctx.beginPath(); ctx.arc(dx * s, dy * s, dr * s, 0, Math.PI * 2); ctx.fill();
+  }
+  const blink = 0.4 + 0.6 * (Math.sin(t * 4) > 0 ? 1 : 0.2);
+  ctx.fillStyle = `rgba(255,180,60,${blink.toFixed(2)})`;
+  ctx.beginPath(); ctx.arc(-s * 0.55, -s * 0.3, s * 0.1, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
+// Motion-trail dots behind a thrusting ship, in world units relative to
+// the ship: a pure function of heading and thrust, so staged shots stay
+// deterministic (the exhaust trails the nose whether or not the ship has
+// built up speed yet).
+export function shipTrailDots(angle, thrusting) {
+  if (!thrusting) return [];
+  const dots = [];
+  for (let i = 0; i < 3; i++) {
+    const k = 20 + i * 18;
+    dots.push({
+      dx: -Math.cos(angle) * k, dy: -Math.sin(angle) * k,
+      a: 0.5 - i * 0.15, r: 3.5 - i,
+    });
+  }
+  return dots;
+}
+
 function drawShip(ctx, state, x, y, zoom) {
   const ship = state.ship;
   const s = 30 * zoom;
+  // Motion trail: fading dots behind the ship, so flight reads as motion.
+  for (const d of shipTrailDots(ship.angle, ship.thrusting)) {
+    ctx.fillStyle = `rgba(140,220,255,${d.a.toFixed(2)})`;
+    ctx.beginPath(); ctx.arc(x + d.dx * zoom, y + d.dy * zoom, Math.max(1, d.r * zoom), 0, Math.PI * 2); ctx.fill();
+  }
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(ship.angle);
@@ -284,11 +356,19 @@ function drawShip(ctx, state, x, y, zoom) {
   ctx.fillStyle = '#123a5c';
   ctx.beginPath(); ctx.arc(s * 0.32, 0, s * 0.16, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
-  // Player marker: white ring + YOU tag, always readable.
+  // Player marker: white ring + YOU tag, always readable. The tag sits on
+  // bright planet bodies in the staged shots, so it carries the same dark
+  // pill the NAV label uses — white on gold measured ~2.0:1 without it.
   ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(x, y, s * 1.35, 0, Math.PI * 2); ctx.stroke();
+  const tag = 'YOU · KESTREL';
+  ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
+  const tagW = ctx.measureText(tag).width;
+  const tagY = y - s * 1.55;
+  ctx.fillStyle = 'rgba(4,8,18,0.78)';
+  rr(ctx, x - tagW / 2 - 6, tagY - 14, tagW + 12, 19, 6); ctx.fill();
   ctx.textAlign = 'center';
-  label(ctx, 'YOU · KESTREL', x, y - s * 1.55, 13, '#ffffff', '800');
+  label(ctx, tag, x, tagY, 13, '#ffffff', '800');
   ctx.textAlign = 'left';
 }
 
@@ -519,7 +599,9 @@ export function drawTitle(ctx, state) {
 
 export function drawEnd(ctx, state) {
   drawWorld(ctx, state, state.cam);
-  ctx.fillStyle = 'rgba(3,6,14,0.62)';
+  // Lighter than the old 0.62: the end frame is a vista, and the scenery
+  // behind the card has to read through it.
+  ctx.fillStyle = 'rgba(3,6,14,0.45)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   const world = state.world;
   const cx = VIEW.width / 2;
@@ -565,18 +647,18 @@ export function drawPaused(ctx) {
   ctx.textAlign = 'left';
 }
 
-function lighten(hex) {
+function lighten(hex, amt = 70) {
   const n = parseInt(hex.slice(1), 16);
-  const r = Math.min(255, ((n >> 16) & 255) + 70);
-  const g = Math.min(255, ((n >> 8) & 255) + 70);
-  const b = Math.min(255, (n & 255) + 70);
+  const r = Math.min(255, ((n >> 16) & 255) + amt);
+  const g = Math.min(255, ((n >> 8) & 255) + amt);
+  const b = Math.min(255, (n & 255) + amt);
   return `rgb(${r},${g},${b})`;
 }
 
-function darken(hex) {
+function darken(hex, amt = 70) {
   const n = parseInt(hex.slice(1), 16);
-  const r = Math.max(0, ((n >> 16) & 255) - 70);
-  const g = Math.max(0, ((n >> 8) & 255) - 70);
-  const b = Math.max(0, (n & 255) - 70);
+  const r = Math.max(0, ((n >> 16) & 255) - amt);
+  const g = Math.max(0, ((n >> 8) & 255) - amt);
+  const b = Math.max(0, (n & 255) - amt);
   return `rgb(${r},${g},${b})`;
 }

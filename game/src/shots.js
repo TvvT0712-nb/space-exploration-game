@@ -1,7 +1,7 @@
 // Deterministic staged states for screenshots (?shot=...&seed=...).
 // These pose the game for a readable frame; they never change the rules.
 // Cover = mid-flight at a ringed giant, HUD + log visible, ship marked.
-import { findSite } from './world.js';
+import { findSite, wreckOffset } from './world.js';
 import { logLine } from './hud.js';
 import { completeDiscovery } from './scan.js';
 import { rankFor } from './game.js';
@@ -46,8 +46,14 @@ export function stageShot(game, shot, seed) {
     game.score = 250; game.discoveries = 2;
     game.ship.fuel = 77; // demo thrust burns ~5 during the shot wait → reads 72
     game.elapsed = 150; game.timeLeft = 330; game.time = 150;
-    poseNear(game, 'kargath', -430, -260, 0.5);
+    // Ship up-left of the planet, planet down-right at screen (810, 470):
+    // the ship's label pill clears the planet's name, and the ring's right
+    // edge stops at the log panel's edge. demoHold keeps the ship exactly
+    // here — live thrust would carry it ~470 units into the planet during
+    // the screenshot wait and stack the two labels.
+    poseNear(game, 'kargath', -170, -70, 0.5, true);
     game.demoThrust = true;
+    game.demoHold = true;
     game.waypoint = { x: findSite(game.world, 'kargath').x, y: findSite(game.world, 'kargath').y };
     seedLog(game);
     return;
@@ -62,8 +68,10 @@ export function stageShot(game, shot, seed) {
     game.ship.fuel = 68;
     game.elapsed = 230; game.timeLeft = 250; game.time = 230;
     // Planet right of the ship, fully in frame with its ring and label;
-    // ship just outside the closing scan ring.
-    const kargath = poseNear(game, 'kargath', -300, 90, -0.46, true);
+    // ship just outside the closing scan ring. The planet sits close
+    // enough (dx −170) that the ring's right edge (rx 254) stops at the
+    // log panel's edge instead of sliding behind it.
+    const kargath = poseNear(game, 'kargath', -170, 90, -0.46, true);
     game.scanner.active = true;
     game.scanner.target = kargath;
     game.scanner.progress = 0.68;
@@ -85,8 +93,13 @@ export function stageShot(game, shot, seed) {
     // Planet down-right of the ship, clear of the banner (banner spans
     // y 120–212; Kargath's r=118 label sits r+14 above its centre, so the
     // planet centre must be below ~y 344 on screen — dy=-90 puts it at 490).
-    poseNear(game, 'kargath', -310, -90, -0.16, true);
+    // dx −170 pulls the planet left so its ring stops at the log panel's
+    // edge instead of sliding behind it.
+    poseNear(game, 'kargath', -170, -90, -0.16, true);
     const kargath = findSite(game.world, 'kargath');
+    // The wreck is part of the discovery: show the freighter on the ring.
+    const off = wreckOffset();
+    game.wreck = { x: kargath.x + off.dx, y: kargath.y + off.dy };
     // Land the discovery through the real path so banner/log/score agree.
     game.banner = {
       title: 'RING SALVAGE',
@@ -109,12 +122,14 @@ export function stageShot(game, shot, seed) {
     logLine(game.log, 150, 'Waypoint set: KARGATH', 'info');
     logLine(game.log, 230, 'Scanning KARGATH…', 'info');
     logLine(game.log, 290, 'KARGATH: RING SALVAGE +250', 'discovery');
-    for (let i = 0; i < 20; i++) {
-      const a = (i / 20) * Math.PI * 2;
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
       game.particles.push({
-        x: kargath.x + Math.cos(a) * 30, y: kargath.y + Math.sin(a) * 30,
+        x: kargath.x + Math.cos(a) * 60, y: kargath.y + Math.sin(a) * 60,
         vx: Math.cos(a) * 80, vy: Math.sin(a) * 80,
-        life: 0.8, maxLife: 0.8, size: 3, color: 'rgba(255,215,94,A)',
+        // Life 2.0s: the screenshot lands 1.5s in, so a fading sparkle
+        // field is still visible around the wreck instead of nothing.
+        life: 2.0, maxLife: 2.0, size: 4, color: 'rgba(255,215,94,A)',
       });
     }
     return;
@@ -130,10 +145,14 @@ export function stageShot(game, shot, seed) {
     game.elapsed = 402; game.timeLeft = 78; game.time = 402;
     poseNear(game, 'the-hollow', -580, 420, 0.4, true);
     // Camera offset so The Hollow sits top-right, clear of the summary card,
-    // and the ship sits bottom-left, clear of the restart line.
+    // and the ship sits bottom-left, clear of the restart line. Zoom 1.3:
+    // the derelict is a real presence (~235px across) instead of a dim blob,
+    // and the ship reads as a ship. Camera recomputed for the zoom so the
+    // Hollow stays at screen (980, 200): cam = hollow − (340/1.3, −200/1.3).
     const hollow = findSite(game.world, 'the-hollow');
-    game.cam.x = hollow.x - 340;
-    game.cam.y = hollow.y + 200;
+    game.cam.zoom = 1.3;
+    game.cam.x = hollow.x - 262;
+    game.cam.y = hollow.y + 154;
     const [rank, blurb] = rankFor(game.score, game.discoveries);
     game.rank = rank; game.rankBlurb = blurb;
     logLine(game.log, 402, 'THE HOLLOW: THE ARCHIVE +500', 'discovery');
