@@ -2,7 +2,7 @@
 // draws as a distinct place), the survey skiff, exhaust, scan rings,
 // discovery flashes, and the HUD — fuel, clock, data, minimap, log.
 // Everything is drawn in one canvas so a screenshot is the whole game.
-import { WORLD, visibleSites, SURVEY_TARGET_COUNT, ringDebris } from './world.js';
+import { WORLD, visibleSites, SURVEY_TARGET_COUNT, ringDebris, findSite } from './world.js';
 import { formatClock, formatCountdown } from './hud.js';
 
 export const VIEW = { width: 1280, height: 800 };
@@ -50,9 +50,31 @@ export function drawWorld(ctx, state, cam, showLabels = true) {
       const x = wrap(n.x - cam.x * n.par + n.r, W + n.r * 2) - n.r;
       const y = wrap(n.y - cam.y * n.par + n.r, H + n.r * 2) - n.r;
       const g = ctx.createRadialGradient(x, y, 0, x, y, n.r);
-      g.addColorStop(0, n.color + '40'); g.addColorStop(1, n.color + '00');
+      g.addColorStop(0, n.color + '55'); g.addColorStop(1, n.color + '00');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(x, y, n.r, 0, Math.PI * 2); ctx.fill();
+    }
+    // Distant backdrop worlds: far-away discs in the screen sky (par 0,
+    // fixed to the viewport), so the left field reads as places, not void.
+    for (const d of world.sky.distant || []) {
+      const glow = ctx.createRadialGradient(d.x, d.y, d.r * 0.6, d.x, d.y, d.r * 2.2);
+      glow.addColorStop(0, d.atmosphere + '55');
+      glow.addColorStop(1, d.atmosphere + '00');
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r * 2.2, 0, Math.PI * 2); ctx.fill();
+      const body = ctx.createRadialGradient(d.x - d.r * 0.35, d.y - d.r * 0.4, d.r * 0.1, d.x, d.y, d.r);
+      body.addColorStop(0, lighten(d.color, 90));
+      body.addColorStop(0.55, d.color);
+      body.addColorStop(1, darken(d.color, 100));
+      ctx.fillStyle = body;
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+      // Terminator hint on the lower-right limb, same light as the planets.
+      const term = ctx.createRadialGradient(d.x + d.r * 0.8, d.y + d.r * 0.8, 0, d.x + d.r * 0.8, d.y + d.r * 0.8, d.r * 1.3);
+      term.addColorStop(0, 'rgba(0,0,10,0.55)');
+      term.addColorStop(0.55, 'rgba(0,0,10,0.25)');
+      term.addColorStop(1, 'rgba(0,0,10,0)');
+      ctx.fillStyle = term;
+      ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
     }
     for (const s of world.sky.stars) {
       const x = wrap(s.x - cam.x * s.par + 4, W + 8) - 4;
@@ -181,6 +203,16 @@ function drawPlanet(ctx, site, x, y, zoom, t, showLabels = true) {
     ctx.beginPath();
     ctx.ellipse(x, y - r * 0.35, r * 0.85, r * 0.14, 0, 0, Math.PI * 2);
     ctx.fill();
+    // The Great Storm: one fixed rust oval with a light rim, so Kargath
+    // reads as a specific place instead of a uniform gold disc.
+    ctx.fillStyle = 'rgba(200,90,40,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.25, y + r * 0.32, r * 0.42, r * 0.18, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,200,140,0.4)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.25, y + r * 0.32, r * 0.42, r * 0.18, -0.2, 0, Math.PI * 2);
+    ctx.stroke();
   } else if (site.kind === 'ice') {
     ctx.fillStyle = 'rgba(255,255,255,0.75)';
     ctx.beginPath(); ctx.ellipse(x, y - r * 0.72, r * 0.8, r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
@@ -306,11 +338,11 @@ function drawWreck(ctx, x, y, zoom, t) {
 export function shipTrailDots(angle, thrusting) {
   if (!thrusting) return [];
   const dots = [];
-  for (let i = 0; i < 3; i++) {
-    const k = 20 + i * 18;
+  for (let i = 0; i < 5; i++) {
+    const k = 22 + i * 20;
     dots.push({
       dx: -Math.cos(angle) * k, dy: -Math.sin(angle) * k,
-      a: 0.5 - i * 0.15, r: 3.5 - i,
+      a: 0.55 - i * 0.1, r: 4 - i * 0.7,
     });
   }
   return dots;
@@ -329,7 +361,7 @@ function drawShip(ctx, state, x, y, zoom) {
   ctx.rotate(ship.angle);
   // Exhaust flame when thrusting.
   if (ship.thrusting) {
-    const fl = s * (1.15 + Math.random() * 0.6);
+    const fl = s * (1.3 + Math.random() * 0.6);
     const g = ctx.createLinearGradient(-s * 0.55, 0, -s * 0.55 - fl, 0);
     g.addColorStop(0, 'rgba(255,220,130,0.95)');
     g.addColorStop(0.5, 'rgba(255,130,40,0.8)');
@@ -350,6 +382,11 @@ function drawShip(ctx, state, x, y, zoom) {
   ctx.lineTo(-s * 0.3, 0);
   ctx.lineTo(-s * 0.55, s * 0.62);
   ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Wingtip lights: two cyan points at the swept tips, so the silhouette
+  // reads as a craft at contact-sheet size instead of a plain triangle.
+  ctx.fillStyle = '#aef3ff';
+  ctx.beginPath(); ctx.arc(-s * 0.55, -s * 0.62, 2.5, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(-s * 0.55, s * 0.62, 2.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#ffb347';
   ctx.beginPath(); ctx.moveTo(s * 0.55, 0); ctx.lineTo(s * 0.1, -s * 0.18); ctx.lineTo(s * 0.1, s * 0.18); ctx.closePath(); ctx.fill();
   // Cockpit.
@@ -489,30 +526,13 @@ function drawMinimap(ctx, state, x, y, w, h) {
   // Sun.
   ctx.fillStyle = '#ffb347';
   ctx.beginPath(); ctx.arc(mx(WORLD.sunX), my(WORLD.sunY), 5, 0, Math.PI * 2); ctx.fill();
-  // Name labels, skipping any that would collide with one already placed
-  // (the outer bodies cluster on a small map).
-  const placed = [];
-  const shipMx = mx(state.ship.x), shipMy = my(state.ship.y);
+  // Dots only: at contact-sheet size the 9px name labels are illegible
+  // clutter that collides; the main view's planet labels carry the names,
+  // and the map's job is position, which the dots do.
   for (const site of visibleSites(state.world)) {
     const dx = mx(site.x), dy = my(site.y);
     ctx.fillStyle = site.scanned ? '#8dff9a' : site.color;
     ctx.beginPath(); ctx.arc(dx, dy, site.scanned ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
-    if (site.scanned) continue;
-    ctx.font = '600 9px "Segoe UI", system-ui, sans-serif';
-    const tw = ctx.measureText(site.name).width;
-    const box = { x: dx + 5, y: dy - 2, w: tw, h: 9 };
-    // Test the whole label box against the ship marker (dot + ring, r~10),
-    // not just the box corner: a label whose left edge clears the ship can
-    // still run underneath it.
-    const cx = Math.max(box.x, Math.min(shipMx, box.x + box.w));
-    const cy = Math.max(box.y, Math.min(shipMy, box.y + box.h));
-    const nearShip = Math.hypot(cx - shipMx, cy - shipMy) < 12;
-    const collides = placed.some((p) => box.x < p.x + p.w && p.x < box.x + box.w
-      && box.y < p.y + p.h && p.y < box.y + box.h);
-    if (nearShip || collides || box.x + tw > x + w - 4) continue;
-    placed.push(box);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillText(site.name, box.x, dy + 3);
   }
   // Ship.
   ctx.fillStyle = '#ffffff';
@@ -599,6 +619,25 @@ export function drawTitle(ctx, state) {
 
 export function drawEnd(ctx, state) {
   drawWorld(ctx, state, state.cam);
+  // Route home: a faint dotted gold arc from the ship up to The Hollow,
+  // drawn before the overlay so it dims with the vista. The end frame is
+  // a triumph vista, and the arc is what fills its empty middle band.
+  const hollow = findSite(state.world, 'the-hollow');
+  if (hollow) {
+    const z = state.cam.zoom;
+    const sx = (state.ship.x - state.cam.x) * z + VIEW.width / 2;
+    const sy = (state.ship.y - state.cam.y) * z + VIEW.height / 2;
+    const hx = (hollow.x - state.cam.x) * z + VIEW.width / 2;
+    const hy = (hollow.y - state.cam.y) * z + VIEW.height / 2;
+    const mx = (sx + hx) / 2, my = Math.min(sy, hy) - 120;
+    ctx.strokeStyle = 'rgba(255,215,94,0.35)';
+    ctx.setLineDash([4, 8]); ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.quadraticCurveTo(mx, my, hx, hy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   // Lighter than the old 0.62: the end frame is a vista, and the scenery
   // behind the card has to read through it.
   ctx.fillStyle = 'rgba(3,6,14,0.45)';

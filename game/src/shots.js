@@ -122,6 +122,9 @@ export function stageShot(game, shot, seed) {
     logLine(game.log, 150, 'Waypoint set: KARGATH', 'info');
     logLine(game.log, 230, 'Scanning KARGATH…', 'info');
     logLine(game.log, 290, 'KARGATH: RING SALVAGE +250', 'discovery');
+    // The discovery changes the next move: say so in the log. The sheet
+    // has to show a route decision, not just a list of finds.
+    logLine(game.log, 290, 'Route: THE HOLLOW next — salvage funds the run', 'info');
     for (let i = 0; i < 36; i++) {
       const a = (i / 36) * Math.PI * 2;
       game.particles.push({

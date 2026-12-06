@@ -135,7 +135,7 @@ export function buildScreenSky(seed = 1) {
   }
   // Bright tier: a few larger stars with a soft halo, so the lower half of
   // the frame has points of light instead of a flat dark field.
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < 24; i++) {
     stars.push({
       x: range(rng, 0, VIEW_SKY.width), y: range(rng, 0, VIEW_SKY.height),
       r: range(rng, 2.4, 3.4), tw: range(rng, 0, Math.PI * 2),
@@ -150,7 +150,24 @@ export function buildScreenSky(seed = 1) {
       r: range(rng, 380, 650), color: nebColors[i % nebColors.length], par: 0.08,
     });
   }
-  return { stars, nebulae };
+  // Two fixed nebulae anchor the left half, where the staged shots leave
+  // the frame emptiest: the random five alone leave the left field dark.
+  nebulae.push(
+    { x: 240, y: 540, r: 560, color: '#3d1f38', par: 0.08 },
+    { x: 300, y: 150, r: 460, color: '#17384a', par: 0.08 },
+  );
+  // Distant backdrop worlds: small far-away discs in the screen sky, par 0
+  // (infinitely far, like the nebula wash — same class of backdrop element,
+  // drawn by the game's own code, not a composite). Fixed positions so
+  // every staged shot shows other places in the left field, where the
+  // frame is otherwise empty. A blue ocean world low-left, an orange lava
+  // world high-left; both clear of the ship, the banner and the panels in
+  // all four staged shots.
+  const distant = [
+    { x: 200, y: 620, r: 26, color: '#2f7fc9', atmosphere: '#7fd4ff' },
+    { x: 170, y: 190, r: 17, color: '#e85d2a', atmosphere: '#ff9a3c' },
+  ];
+  return { stars, nebulae, distant };
 }
 
 // Deterministic ring debris for a ringed giant: ice chunks riding the two

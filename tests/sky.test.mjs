@@ -13,15 +13,15 @@ test('screen sky is deterministic for a seed', () => {
   assert.notDeepEqual(a.stars.map((s) => s.x), c.stars.map((s) => s.x));
 });
 
-test('screen sky fills the viewport: 194 stars in three parallax layers', () => {
+test('screen sky fills the viewport: 204 stars in three parallax layers', () => {
   const sky = buildScreenSky(1);
-  assert.equal(sky.stars.length, 194);
+  assert.equal(sky.stars.length, 204);
   const far = sky.stars.filter((s) => s.par === 0.12);
   const near = sky.stars.filter((s) => s.par === 0.35 && !s.bright);
   const bright = sky.stars.filter((s) => s.bright);
   assert.equal(far.length, 110);
   assert.equal(near.length, 70);
-  assert.equal(bright.length, 14);
+  assert.equal(bright.length, 24);
   for (const s of sky.stars) {
     assert.ok(s.x >= 0 && s.x < 1280, `x ${s.x}`);
     assert.ok(s.y >= 0 && s.y < 800, `y ${s.y}`);
@@ -33,9 +33,9 @@ test('screen sky fills the viewport: 194 stars in three parallax layers', () => 
   for (const s of bright) assert.ok(s.r >= 2.4 && s.r <= 3.4, `bright star r ${s.r}`);
 });
 
-test('screen sky has five nebula washes', () => {
+test('screen sky has seven nebula washes', () => {
   const sky = buildScreenSky(1);
-  assert.equal(sky.nebulae.length, 5);
+  assert.equal(sky.nebulae.length, 7);
   for (const n of sky.nebulae) {
     assert.ok(n.r >= 380 && n.r <= 650, `r ${n.r}`);
     assert.equal(n.par, 0.08);
@@ -43,11 +43,30 @@ test('screen sky has five nebula washes', () => {
     assert.ok(n.y >= 0 && n.y <= 800);
     assert.ok(/^#[0-9a-f]{6}$/.test(n.color), n.color);
   }
+  // The two fixed nebulae anchor the left half, where the staged shots
+  // leave the frame emptiest.
+  const fixed = sky.nebulae.slice(5);
+  assert.deepEqual(fixed.map((n) => [n.x, n.y]), [[240, 540], [300, 150]]);
+});
+
+test('screen sky has two distant backdrop worlds, fixed left-field', () => {
+  const sky = buildScreenSky(1);
+  assert.equal(sky.distant.length, 2);
+  assert.deepEqual(sky.distant.map((d) => [d.x, d.y, d.r]), [[200, 620, 26], [170, 190, 17]]);
+  for (const d of sky.distant) {
+    assert.ok(d.x - d.r >= 0 && d.x + d.r <= 1280);
+    assert.ok(d.y - d.r >= 0 && d.y + d.r <= 800);
+    assert.ok(/^#[0-9a-f]{6}$/.test(d.color), d.color);
+    assert.ok(/^#[0-9a-f]{6}$/.test(d.atmosphere), d.atmosphere);
+  }
+  // Same for another seed: the backdrop worlds are fixed furniture.
+  assert.deepEqual(buildScreenSky(2).distant, sky.distant);
 });
 
 test('buildWorld attaches the screen sky', () => {
   const w = buildWorld(1);
   assert.ok(w.sky);
-  assert.equal(w.sky.stars.length, 194);
-  assert.equal(w.sky.nebulae.length, 5);
+  assert.equal(w.sky.stars.length, 204);
+  assert.equal(w.sky.nebulae.length, 7);
+  assert.equal(w.sky.distant.length, 2);
 });
