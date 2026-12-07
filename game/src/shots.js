@@ -59,36 +59,47 @@ export function stageShot(game, shot, seed) {
     return;
   }
   if (shot === 'scan') {
-    // 03:50 — same flight, now scanning Kargath itself. Later than the cover
-    // in every number (time, data held, fuel spent) so the sheet reads forward.
+    // 03:50 — same flight, now scanning HALCYON, the ice world. v5: the
+    // sheet showed ONE place in three of four cells (Kargath everywhere);
+    // the scan shot is the cell to vary, and Halcyon (r=92, ice-white with
+    // caps and a crack) reads as a different place at a glance. The log
+    // keeps the flight honest: a Halcyon waypoint is set, then the scan.
+    // Numbers still move one way (fuel 72→68, time 05:29→04:09, score
+    // held at 250 — the scan is in progress, not landed).
     game.screen = 'play';
     completeDiscovery(game.world, game.ship, findSite(game.world, 'cinder'), () => {});
     completeDiscovery(game.world, game.ship, findSite(game.world, 'thale'), () => {});
     game.score = 250; game.discoveries = 2;
     game.ship.fuel = 68;
     game.elapsed = 230; game.timeLeft = 250; game.time = 230;
-    // Planet right of the ship, fully in frame with its ring and label;
-    // ship just outside the closing scan ring. The planet sits close
-    // enough (dx −170) that the ring's right edge (rx 254) stops at the
-    // log panel's edge instead of sliding behind it.
-    const kargath = poseNear(game, 'kargath', -170, 90, -0.46, true);
+    // Planet right of the ship, fully in frame with its scan ring and
+    // label; ship just outside the closing scan ring (ship 170 from
+    // centre > ring 92*1.35=124, < 2r=184). Ring right edge 790+124≈914
+    // (+ closing offset) stays clear of the log panel at x=1064.
+    const halcyon = poseNear(game, 'halcyon', -150, 80, -0.49, true);
     game.scanner.active = true;
-    game.scanner.target = kargath;
+    game.scanner.target = halcyon;
     game.scanner.progress = 0.68;
     game.demoScan = true;
+    game.waypoint = { x: halcyon.x, y: halcyon.y };
     logLine(game.log, 62, 'CINDER: MAGMA VENTS +100', 'discovery');
     logLine(game.log, 148, 'THALE: ANCIENT CHART +150', 'discovery');
     logLine(game.log, 148, 'New site charted: ECHO RELAY', 'discovery');
     logLine(game.log, 150, 'Waypoint set: KARGATH', 'info');
-    logLine(game.log, 230, 'Scanning KARGATH…', 'info');
+    logLine(game.log, 220, 'Waypoint set: HALCYON', 'info');
+    logLine(game.log, 230, 'Scanning HALCYON…', 'info');
     return;
   }
   if (shot === 'discovery') {
-    // 04:50 — the Kargath scan lands: RING SALVAGE. Same flight as the scan
-    // shot, one beat later; +10 salvage fuel explains the small fuel rise.
+    // 04:50 — the Kargath scan lands: RING SALVAGE. v5: the flight between
+    // the scan and this shot now includes Halcyon's ICE VAULT (+400, +15
+    // fuel), so the arc is 250 → 900, discoveries 2 → 4, fuel 68 → 76
+    // (+15 Halcyon +10 salvage − 17 burn across the flight). The log keeps
+    // the beats in order: Halcyon scan, Halcyon find, Kargath scan, salvage,
+    // then the route decision.
     game.screen = 'play';
-    game.score = 500; game.discoveries = 3;
-    game.ship.fuel = 70;
+    game.score = 900; game.discoveries = 4;
+    game.ship.fuel = 76;
     game.elapsed = 290; game.timeLeft = 190; game.time = 290;
     // Planet down-right of the ship, clear of the banner (banner spans
     // y 120–212; Kargath's r=118 label sits r+14 above its centre, so the
@@ -112,6 +123,8 @@ export function stageShot(game, shot, seed) {
     thale.scanned = true;
     const cinder = findSite(game.world, 'cinder');
     cinder.scanned = true;
+    const halcyon = findSite(game.world, 'halcyon');
+    halcyon.scanned = true;
     // Thale's Ancient Chart revealed the relay in the cover's flight;
     // keep it revealed so the minimap and log agree in this shot too.
     const relay = findSite(game.world, 'echo-relay');
@@ -120,19 +133,22 @@ export function stageShot(game, shot, seed) {
     logLine(game.log, 148, 'THALE: ANCIENT CHART +150', 'discovery');
     logLine(game.log, 148, 'New site charted: ECHO RELAY', 'discovery');
     logLine(game.log, 150, 'Waypoint set: KARGATH', 'info');
-    logLine(game.log, 230, 'Scanning KARGATH…', 'info');
+    logLine(game.log, 220, 'Waypoint set: HALCYON', 'info');
+    logLine(game.log, 230, 'Scanning HALCYON…', 'info');
+    logLine(game.log, 250, 'HALCYON: ICE VAULT +400', 'discovery');
+    logLine(game.log, 270, 'Scanning KARGATH…', 'info');
     logLine(game.log, 290, 'KARGATH: RING SALVAGE +250', 'discovery');
     // The discovery changes the next move: say so in the log. The sheet
     // has to show a route decision, not just a list of finds.
     logLine(game.log, 290, 'Route: THE HOLLOW next — salvage funds the run', 'info');
-    for (let i = 0; i < 36; i++) {
-      const a = (i / 36) * Math.PI * 2;
+    for (let i = 0; i < 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
       game.particles.push({
-        x: kargath.x + Math.cos(a) * 60, y: kargath.y + Math.sin(a) * 60,
+        x: kargath.x + Math.cos(a) * 80, y: kargath.y + Math.sin(a) * 80,
         vx: Math.cos(a) * 80, vy: Math.sin(a) * 80,
         // Life 2.0s: the screenshot lands 1.5s in, so a fading sparkle
         // field is still visible around the wreck instead of nothing.
-        life: 2.0, maxLife: 2.0, size: 4, color: 'rgba(255,215,94,A)',
+        life: 2.0, maxLife: 2.0, size: 6, color: 'rgba(255,215,94,A)',
       });
     }
     return;

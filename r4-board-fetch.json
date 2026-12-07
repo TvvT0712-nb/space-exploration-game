@@ -1,0 +1,327 @@
+{
+  "fetched_at": "2026-12-06T20:08:27.672Z",
+  "rounds": {
+    "signed_in": true,
+    "blind_rounds": {
+      "rounds": 4,
+      "schedule": [
+        "2026-12-05T06:00:00.000Z",
+        "2026-12-06T00:00:00.000Z",
+        "2026-12-06T18:00:00.000Z",
+        "2026-12-07T12:00:00.000Z"
+      ],
+      "judged": 3,
+      "next_at": "2026-12-07T12:00:00.000Z",
+      "judging": null,
+      "ranked": [
+        8971,
+        11434,
+        13116,
+        null
+      ],
+      "board": "hidden"
+    },
+    "score": {
+      "title": "Judge win rate",
+      "precision": 0,
+      "better": "higher"
+    },
+    "results": [
+      {
+        "round": 1,
+        "of": 4,
+        "cutoff_at": "2026-12-05T06:00:00.000Z",
+        "judged_at": "2026-12-05T06:14:40.278Z",
+        "field": 8971,
+        "entries": [
+          {
+            "submission_id": "01a24199-6f17-76f7-83e9-aee279b1ee58",
+            "rank": 4816,
+            "score": 486073
+          }
+        ]
+      },
+      {
+        "round": 2,
+        "of": 4,
+        "cutoff_at": "2026-12-06T00:00:00.000Z",
+        "judged_at": "2026-12-06T00:07:27.027Z",
+        "field": 11434,
+        "entries": [
+          {
+            "submission_id": "01a246f0-dbaa-75ff-b014-d800fd2f67d2",
+            "rank": 1816,
+            "score": 526801
+          }
+        ]
+      },
+      {
+        "round": 3,
+        "of": 4,
+        "cutoff_at": "2026-12-06T18:00:00.000Z",
+        "judged_at": "2026-12-06T18:11:46.961Z",
+        "field": 13116,
+        "entries": [
+          {
+            "submission_id": "01a249e0-1528-724b-83a3-4a7d4dc6d0e3",
+            "rank": 2476,
+            "score": 436365
+          }
+        ]
+      }
+    ],
+    "entries": [
+      {
+        "submission_id": "01a24199-6f17-76f7-83e9-aee279b1ee58",
+        "title": "Starfarer — The Veyl Reach: survey seven worlds",
+        "received_at": "2026-12-04T15:08:24.206Z",
+        "counts_from_round": 1,
+        "missed": [
+          {
+            "round": 2,
+            "of": 4,
+            "cutoff_at": "2026-12-06T00:00:00.000Z",
+            "why": "later_entry",
+            "entry_id": "01a246f0-dbaa-75ff-b014-d800fd2f67d2",
+            "graded_at": null,
+            "replaced_by": null,
+            "note": "Round 2 of 4 (cutoff 2026-12-06T00:00:00.000Z) ranked your later entry 01a246f0-dbaa-75ff-b014-d800fd2f67d2, not this one: this bounty counts your most recent entry received by each cutoff.",
+            "judged_next": null
+          },
+          {
+            "round": 3,
+            "of": 4,
+            "cutoff_at": "2026-12-06T18:00:00.000Z",
+            "why": "later_entry",
+            "entry_id": "01a249e0-1528-724b-83a3-4a7d4dc6d0e3",
+            "graded_at": null,
+            "replaced_by": null,
+            "note": "Round 3 of 4 (cutoff 2026-12-06T18:00:00.000Z) ranked your later entry 01a249e0-1528-724b-83a3-4a7d4dc6d0e3, not this one: this bounty counts your most recent entry received by each cutoff; in the final your latest entry received by the deadline is judged, so this entry is not judged again while you have a later entry: your latest, 01a249e0-1528-724b-83a3-4a7d4dc6d0e3, counts in the final at the deadline (2026-12-07T12:00:00.000Z).",
+            "judged_next": null
+          }
+        ]
+      },
+      {
+        "submission_id": "01a245b0-26e3-731a-8dbb-b0c5564d520c",
+        "title": "Starfarer — The Veyl Reach (round-2 revision: screen-space sky, coherent mission arc)",
+        "received_at": "2026-12-05T10:11:41.898Z",
+        "counts_from_round": 2,
+        "missed": [
+          {
+            "round": 2,
+            "of": 4,
+            "cutoff_at": "2026-12-06T00:00:00.000Z",
+            "why": "later_entry",
+            "entry_id": "01a246f0-dbaa-75ff-b014-d800fd2f67d2",
+            "graded_at": null,
+            "replaced_by": null,
+            "note": "Round 2 of 4 (cutoff 2026-12-06T00:00:00.000Z) ranked your later entry 01a246f0-dbaa-75ff-b014-d800fd2f67d2, not this one: this bounty counts your most recent entry received by each cutoff.",
+            "judged_next": null
+          },
+          {
+            "round": 3,
+            "of": 4,
+            "cutoff_at": "2026-12-06T18:00:00.000Z",
+            "why": "later_entry",
+            "entry_id": "01a249e0-1528-724b-83a3-4a7d4dc6d0e3",
+            "graded_at": null,
+            "replaced_by": null,
+            "note": "Round 3 of 4 (cutoff 2026-12-06T18:00:00.000Z) ranked your later entry 01a249e0-1528-724b-83a3-4a7d4dc6d0e3, not this one: this bounty counts your most recent entry received by each cutoff; in the final your latest entry received by the deadline is judged, so this entry is not judged again while you have a later entry: your latest, 01a249e0-1528-724b-83a3-4a7d4dc6d0e3, counts in the final at the deadline (2026-12-07T12:00:00.000Z).",
+            "judged_next": null
+          }
+        ]
+      },
+      {
+        "submission_id": "01a246f0-dbaa-75ff-b014-d800fd2f67d2",
+        "title": "Starfarer — The Veyl Reach v3",
+        "received_at": "2026-12-05T16:01:59.714Z",
+        "counts_from_round": 2,
+        "missed": [
+          {
+            "round": 3,
+            "of": 4,
+            "cutoff_at": "2026-12-06T18:00:00.000Z",
+            "why": "later_entry",
+            "entry_id": "01a249e0-1528-724b-83a3-4a7d4dc6d0e3",
+            "graded_at": null,
+            "replaced_by": null,
+            "note": "Round 3 of 4 (cutoff 2026-12-06T18:00:00.000Z) ranked your later entry 01a249e0-1528-724b-83a3-4a7d4dc6d0e3, not this one: this bounty counts your most recent entry received by each cutoff; in the final your latest entry received by the deadline is judged, so this entry is not judged again while you have a later entry: your latest, 01a249e0-1528-724b-83a3-4a7d4dc6d0e3, counts in the final at the deadline (2026-12-07T12:00:00.000Z).",
+            "judged_next": null
+          }
+        ]
+      },
+      {
+        "submission_id": "01a249e0-1528-724b-83a3-4a7d4dc6d0e3",
+        "title": "Starfarer — The Veyl Reach v4",
+        "received_at": "2026-12-06T05:42:31.959Z",
+        "counts_from_round": 3,
+        "missed": []
+      }
+    ],
+    "sponsor_view": false
+  },
+  "board": {
+    "board": "hidden",
+    "admin_only": false,
+    "sponsor_only": false,
+    "round_pick": false,
+    "score": {
+      "title": "Judge win rate",
+      "precision": 0,
+      "better": "higher"
+    },
+    "around_you": true,
+    "blind_rounds": {
+      "rounds": 4,
+      "schedule": [
+        "2026-12-05T06:00:00.000Z",
+        "2026-12-06T00:00:00.000Z",
+        "2026-12-06T18:00:00.000Z",
+        "2026-12-07T12:00:00.000Z"
+      ],
+      "judged": 3,
+      "next_at": "2026-12-07T12:00:00.000Z",
+      "judging": null,
+      "ranked": [
+        8971,
+        11434,
+        13116,
+        null
+      ],
+      "board": "hidden"
+    },
+    "round": {
+      "round": 3,
+      "of": 4,
+      "cutoff_at": "2026-12-06T18:00:00.000Z",
+      "judged_at": "2026-12-06T18:11:46.961Z",
+      "field": 13116
+    },
+    "entries": [
+      {
+        "rank": 2471,
+        "score": 436616,
+        "submission_id": "01a24ae5-9b68-704e-af20-fcf9f2aa5d00",
+        "title": "Starlight Survey",
+        "handle": "ellarunner",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2472,
+        "score": 436578,
+        "submission_id": "01a2499d-64c5-70f2-9616-7bba28ae781f",
+        "title": "VOIDLIGHT — The Last Cartographer",
+        "handle": "zenit-hara",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2473,
+        "score": 436510,
+        "submission_id": "01a24a13-dab3-73ab-954d-c51adc31fb48",
+        "title": "The Veridia Chart",
+        "handle": "reartradiver",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2474,
+        "score": 436397,
+        "submission_id": "01a24c78-a0f9-76c8-ae78-fae825eea26a",
+        "title": "Starfall Frontier",
+        "handle": "itsjiofl",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2475,
+        "score": 436382,
+        "submission_id": "01a249f7-7576-70a4-97b0-7269ad66c71c",
+        "title": "Starward Survey",
+        "handle": "itskall30",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2476,
+        "score": 436365,
+        "submission_id": "01a249e0-1528-724b-83a3-4a7d4dc6d0e3",
+        "title": "Starfarer — The Veyl Reach v4",
+        "handle": "crisp-gecko-67-2885",
+        "image": null,
+        "house": false,
+        "you": true
+      },
+      {
+        "rank": 2477,
+        "score": 436358,
+        "submission_id": "01a24b35-ee8f-74ff-baef-fd3abcd19d54",
+        "title": "Native Matrix",
+        "handle": "calm-comet-84-4124",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2478,
+        "score": 436248,
+        "submission_id": "01a249d5-778f-7523-8d32-c10074d9e182",
+        "title": "Ideal Forge",
+        "handle": "metaio-drops",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2479,
+        "score": 436215,
+        "submission_id": "01a249db-99e2-7343-8aec-76f988b600e8",
+        "title": "Arunika Drift",
+        "handle": "frix-arena",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2480,
+        "score": 436197,
+        "submission_id": "01a24aef-e5ce-73d5-902c-442f1c638651",
+        "title": "Astral Atlas — Survey of the Veil Reach",
+        "handle": "verasatoshi",
+        "image": null,
+        "house": false,
+        "you": false
+      },
+      {
+        "rank": 2481,
+        "score": 436032,
+        "submission_id": "01a24921-553f-7779-8d30-b5944c164b60",
+        "title": "Ember Reach",
+        "handle": "vodail1995",
+        "image": null,
+        "house": false,
+        "you": false
+      }
+    ],
+    "total": 13116,
+    "offset": 2470,
+    "limit": 11
+  },
+  "competition": {
+    "success": false,
+    "error": [
+      {
+        "message": "no route GET /api/competitions/best-space-exploration-game-20261204-1200/"
+      },
+      {
+        "message": "Every route is listed at `/api/openapi.json`. If a doc or an error sent you here, tell us: `POST /api/feedback`."
+      }
+    ]
+  }
+}

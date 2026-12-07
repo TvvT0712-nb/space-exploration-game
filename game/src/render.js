@@ -75,6 +75,18 @@ export function drawWorld(ctx, state, cam, showLabels = true) {
       term.addColorStop(1, 'rgba(0,0,10,0)');
       ctx.fillStyle = term;
       ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+      // Surface character, same vocabulary as the real planets: a thin ring
+      // for the ringed backdrop world, soft bands for the banded one — so
+      // the left field reads as places, not glowing dots.
+      if (d.ring) {
+        ctx.strokeStyle = 'rgba(210,225,255,0.6)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(d.x, d.y, d.r * 1.9, d.r * 0.42, -0.28, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (d.bands) {
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath(); ctx.ellipse(d.x, d.y - d.r * 0.25, d.r * 0.85, d.r * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(d.x, d.y + d.r * 0.3, d.r * 0.9, d.r * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+      }
     }
     for (const s of world.sky.stars) {
       const x = wrap(s.x - cam.x * s.par + 4, W + 8) - 4;
@@ -285,16 +297,29 @@ function drawPlanet(ctx, site, x, y, zoom, t, showLabels = true) {
     }
   }
   // Name + status label above the body. Suppressed on screens that carry
-  // their own text (title), where a label can land on it.
+  // their own text (title), where a label can land on it. The name + blurb
+  // sit on a dark pill — same pattern as the ship tag and the NAV pill:
+  // Halcyon's ice cap washed the blurb to 1.77:1 without one.
   if (showLabels) {
     const name = site.scanned ? `✓ ${site.name}` : site.name;
     ctx.textAlign = 'center';
+    ctx.font = '700 16px "Segoe UI", system-ui, sans-serif';
+    const nameW = ctx.measureText(name).width;
+    ctx.font = '600 11px "Segoe UI", system-ui, sans-serif';
+    const blurbW = ctx.measureText(site.blurb).width;
+    const pw = Math.max(nameW, blurbW) + 16;
+    ctx.fillStyle = 'rgba(4,8,18,0.66)';
+    rr(ctx, x - pw / 2, y - r - 32, pw, 41, 8); ctx.fill();
     label(ctx, name, x, y - r - 14, 16, site.scanned ? '#8dff9a' : '#ffffff', '700');
     label(ctx, site.blurb, x, y - r + 4, 11, 'rgba(220,230,250,0.8)');
     if (!site.scanned) {
-      label(ctx, `SCAN — ${site.data} DATA`, x, y + r + 22, 11, '#ffd75e', '700');
+      // Suppressed when it would land on the controls hint (y 772–784):
+      // a planet near the bottom edge put its SCAN label over the hint
+      // text in live play. The name + blurb above the body still identify
+      // the planet; the hint stays readable.
+      if (y + r + 22 <= 768) label(ctx, `SCAN — ${site.data} DATA`, x, y + r + 22, 11, '#ffd75e', '700');
     } else {
-      label(ctx, 'SURVEYED', x, y + r + 22, 11, '#8dff9a', '700');
+      if (y + r + 22 <= 768) label(ctx, 'SURVEYED', x, y + r + 22, 11, '#8dff9a', '700');
     }
     ctx.textAlign = 'left';
   }
@@ -312,8 +337,17 @@ function drawParticles(ctx, state, toX, toY) {
 function drawWreck(ctx, x, y, zoom, t) {
   // The wrecked freighter the RING SALVAGE discovery is about: a broken
   // hull in two pieces, debris chunks, and a blinking amber beacon so the
-  // discovery reads at a glance instead of only in the banner.
-  const s = 26 * zoom;
+  // discovery reads at a glance instead of only in the banner. v5: bigger
+  // (s 26→34) with a soft gold glow halo — at contact-sheet size the wreck
+  // was an 11px smudge; the halo makes the discovery cell carry a second
+  // bright focal point besides the banner.
+  const s = 34 * zoom;
+  // Gold salvage glow behind the hull: the cell's second light.
+  const glow = ctx.createRadialGradient(x, y, 0, x, y, s * 3);
+  glow.addColorStop(0, 'rgba(255,215,94,0.28)');
+  glow.addColorStop(1, 'rgba(255,215,94,0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(x, y, s * 3, 0, Math.PI * 2); ctx.fill();
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(-0.5);
@@ -328,6 +362,9 @@ function drawWreck(ctx, x, y, zoom, t) {
   const blink = 0.4 + 0.6 * (Math.sin(t * 4) > 0 ? 1 : 0.2);
   ctx.fillStyle = `rgba(255,180,60,${blink.toFixed(2)})`;
   ctx.beginPath(); ctx.arc(-s * 0.55, -s * 0.3, s * 0.1, 0, Math.PI * 2); ctx.fill();
+  // Beacon halo so the blink reads at thumbnail size.
+  ctx.fillStyle = `rgba(255,180,60,${(blink * 0.25).toFixed(2)})`;
+  ctx.beginPath(); ctx.arc(-s * 0.55, -s * 0.3, s * 0.32, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 
@@ -339,10 +376,10 @@ export function shipTrailDots(angle, thrusting) {
   if (!thrusting) return [];
   const dots = [];
   for (let i = 0; i < 5; i++) {
-    const k = 22 + i * 20;
+    const k = 26 + i * 22;
     dots.push({
       dx: -Math.cos(angle) * k, dy: -Math.sin(angle) * k,
-      a: 0.55 - i * 0.1, r: 4 - i * 0.7,
+      a: 0.55 - i * 0.1, r: 5 - i * 0.8,
     });
   }
   return dots;
@@ -350,7 +387,11 @@ export function shipTrailDots(angle, thrusting) {
 
 function drawShip(ctx, state, x, y, zoom) {
   const ship = state.ship;
-  const s = 30 * zoom;
+  // v5: s 30→38. Draw-only — the ship is a point in physics, so the game
+  // is untouched; at contact-sheet size the v4 ship was a ~30px speck in
+  // the cover and ~15px in the small cells, and criterion 4 wants a ship
+  // silhouette you know. Marker ring + tag scale with s.
+  const s = 38 * zoom;
   // Motion trail: fading dots behind the ship, so flight reads as motion.
   for (const d of shipTrailDots(ship.angle, ship.thrusting)) {
     ctx.fillStyle = `rgba(140,220,255,${d.a.toFixed(2)})`;
@@ -413,11 +454,16 @@ function drawScanRing(ctx, state, toX, toY) {
   const sc = state.scanner;
   if (!sc.active || !sc.target) return;
   const x = toX(sc.target.x), y = toY(sc.target.y);
-  const r = sc.target.radius * 1.35;
+  // v5: the ring is drawn on screen, so its radius must scale with the
+  // camera zoom — the old code used the raw world radius, correct only at
+  // zoom 1 by accident. At zoom 1.5 (the Halcyon scan shot) the old ring
+  // would have drawn INSIDE the planet.
+  const z = state.cam.zoom;
+  const r = sc.target.radius * 1.35 * z;
   // Closing ring + sweep.
-  ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(x, y, r + 26 * (1 - sc.progress), 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(125,249,255,0.5)'; ctx.lineWidth = 2;
+  ctx.strokeStyle = '#7df9ff'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(x, y, r + 26 * z * (1 - sc.progress), 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(125,249,255,0.5)'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + sc.progress * Math.PI * 2); ctx.stroke();
   ctx.textAlign = 'center';
   label(ctx, `SCANNING… ${Math.round(sc.progress * 100)}%`, x, y - r - 34, 14, '#7df9ff', '700');
@@ -462,7 +508,9 @@ export function drawHud(ctx, state) {
   ctx.fillStyle = 'rgba(120,160,220,0.25)';
   ctx.fillRect(0, 64, W, 1);
   label(ctx, 'STARFARER', 18, 26, 20, '#ffffff', '800');
-  label(ctx, 'THE VEYL REACH', 18, 46, 11, '#8fb8e8', '600');
+  // In-fiction scope line: the cover's most-read text states the mission's
+  // size (7 worlds, 8 sites) so the sheet's depth is visible at a glance.
+  label(ctx, 'THE VEYL REACH · 7 WORLDS · 8 SITES', 18, 46, 11, '#8fb8e8', '600');
   // Fuel.
   const fx = 240;
   label(ctx, 'FUEL', fx, 26, 12, '#9fc4e8', '700');
@@ -533,6 +581,17 @@ function drawMinimap(ctx, state, x, y, w, h) {
     const dx = mx(site.x), dy = my(site.y);
     ctx.fillStyle = site.scanned ? '#8dff9a' : site.color;
     ctx.beginPath(); ctx.arc(dx, dy, site.scanned ? 4.5 : 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  // Route: a dashed gold line from the ship to its waypoint, so the map
+  // itself shows the route decision (criterion 2) instead of only dots.
+  if (state.waypoint) {
+    ctx.strokeStyle = 'rgba(255,215,94,0.7)';
+    ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(mx(state.ship.x), my(state.ship.y));
+    ctx.lineTo(mx(state.waypoint.x), my(state.waypoint.y));
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
   // Ship.
   ctx.fillStyle = '#ffffff';
@@ -630,8 +689,8 @@ export function drawEnd(ctx, state) {
     const hx = (hollow.x - state.cam.x) * z + VIEW.width / 2;
     const hy = (hollow.y - state.cam.y) * z + VIEW.height / 2;
     const mx = (sx + hx) / 2, my = Math.min(sy, hy) - 120;
-    ctx.strokeStyle = 'rgba(255,215,94,0.35)';
-    ctx.setLineDash([4, 8]); ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,215,94,0.5)';
+    ctx.setLineDash([6, 9]); ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
     ctx.quadraticCurveTo(mx, my, hx, hy);
@@ -681,8 +740,10 @@ export function drawPaused(ctx) {
   ctx.fillStyle = 'rgba(3,6,14,0.55)';
   ctx.fillRect(0, 0, VIEW.width, VIEW.height);
   ctx.textAlign = 'center';
-  label(ctx, 'PAUSED', VIEW.width / 2, VIEW.height / 2 - 10, 40, '#ffffff', '800');
-  label(ctx, 'Press P to resume', VIEW.width / 2, VIEW.height / 2 + 26, 16, '#dfe9f5');
+  // Offset above centre: the camera keeps the ship at screen centre, so
+  // centred text always landed on the ship and its marker ring.
+  label(ctx, 'PAUSED', VIEW.width / 2, VIEW.height / 2 - 120, 40, '#ffffff', '800');
+  label(ctx, 'Press P to resume', VIEW.width / 2, VIEW.height / 2 - 84, 16, '#dfe9f5');
   ctx.textAlign = 'left';
 }
 

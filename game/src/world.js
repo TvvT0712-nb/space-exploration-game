@@ -156,16 +156,18 @@ export function buildScreenSky(seed = 1) {
     { x: 240, y: 540, r: 560, color: '#3d1f38', par: 0.08 },
     { x: 300, y: 150, r: 460, color: '#17384a', par: 0.08 },
   );
-  // Distant backdrop worlds: small far-away discs in the screen sky, par 0
+  // Distant backdrop worlds: far-away discs in the screen sky, par 0
   // (infinitely far, like the nebula wash — same class of backdrop element,
   // drawn by the game's own code, not a composite). Fixed positions so
   // every staged shot shows other places in the left field, where the
-  // frame is otherwise empty. A blue ocean world low-left, an orange lava
-  // world high-left; both clear of the ship, the banner and the panels in
-  // all four staged shots.
+  // frame is otherwise empty. v5: the blue world is bigger and ringed so
+  // it reads as a PLACE at contact-sheet size, not a glowing dot, and a
+  // third banded world anchors the mid-left; the left half of every frame
+  // was still dead dark space in v4.
   const distant = [
-    { x: 200, y: 620, r: 26, color: '#2f7fc9', atmosphere: '#7fd4ff' },
-    { x: 170, y: 190, r: 17, color: '#e85d2a', atmosphere: '#ff9a3c' },
+    { x: 200, y: 620, r: 40, color: '#2f7fc9', atmosphere: '#7fd4ff', ring: true },
+    { x: 170, y: 190, r: 22, color: '#e85d2a', atmosphere: '#ff9a3c' },
+    { x: 150, y: 400, r: 30, color: '#3f8f7a', atmosphere: '#9fd8c8', bands: true },
   ];
   return { stars, nebulae, distant };
 }

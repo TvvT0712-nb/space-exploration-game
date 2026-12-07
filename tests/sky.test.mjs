@@ -49,10 +49,14 @@ test('screen sky has seven nebula washes', () => {
   assert.deepEqual(fixed.map((n) => [n.x, n.y]), [[240, 540], [300, 150]]);
 });
 
-test('screen sky has two distant backdrop worlds, fixed left-field', () => {
+test('screen sky has three distant backdrop worlds, fixed left-field', () => {
   const sky = buildScreenSky(1);
-  assert.equal(sky.distant.length, 2);
-  assert.deepEqual(sky.distant.map((d) => [d.x, d.y, d.r]), [[200, 620, 26], [170, 190, 17]]);
+  assert.equal(sky.distant.length, 3);
+  assert.deepEqual(sky.distant.map((d) => [d.x, d.y, d.r]), [[200, 620, 40], [170, 190, 22], [150, 400, 30]]);
+  // The blue world is ringed and the mid-left one banded, so they read as
+  // places at contact-sheet size instead of glowing dots.
+  assert.equal(sky.distant[0].ring, true);
+  assert.equal(sky.distant[2].bands, true);
   for (const d of sky.distant) {
     assert.ok(d.x - d.r >= 0 && d.x + d.r <= 1280);
     assert.ok(d.y - d.r >= 0 && d.y + d.r <= 800);
@@ -68,5 +72,5 @@ test('buildWorld attaches the screen sky', () => {
   assert.ok(w.sky);
   assert.equal(w.sky.stars.length, 204);
   assert.equal(w.sky.nebulae.length, 7);
-  assert.equal(w.sky.distant.length, 2);
+  assert.equal(w.sky.distant.length, 3);
 });
